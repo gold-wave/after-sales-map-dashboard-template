@@ -1,0 +1,17 @@
+{
+  "scripts": {
+    "start": "python run_workflow.py",
+    "start:skip": "python run_workflow.py --skip-download",
+    "serve": "python run_workflow.py --skip-download",
+    "dashboard": "python run_workflow.py --skip-download",
+    "update": "python download_update_database.py --days 3 --status all",
+    "update:30d": "python download_update_database.py --days 30 --status all",
+    "download": "python download_update_database.py --days 3 --status all",
+    "download:crm": "npx playwright test crm-download.spec.js --reporter=list",
+    "map": "python generate_network_map.py",
+    "server:daily": "bash server_daily_update.sh"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.58.2"
+  }
+}

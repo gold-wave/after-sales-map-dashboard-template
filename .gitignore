@@ -1,0 +1,45 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Node / Playwright
+node_modules/
+test-results/
+playwright-report/
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Downloaded raw reports and generated data
+downloads/*
+!downloads/README.md
+data/archive/
+data/latest.xlsx
+data/test-data.xlsx
+data/meta.json
+data/kpi.json
+data/analysis_report.md
+data/network_map.json
+shop_metrics.json
+
+# Databases
+db/*.db
+db/*.sqlite
+db/*.sqlite3
+
+# Office/raw exports
+*.xlsx
+*.xls
+*.csv
+*.pdf
+!examples/*.csv
+!examples/*.md
+
+# Logs/cache
+*.log
+tmp_*.txt
+__pdf_preview_macro.png

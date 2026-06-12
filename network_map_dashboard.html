@@ -1,0 +1,2547 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>After-Sales Network Map</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/echarts@5.6.0/dist/echarts.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.475.0/dist/umd/lucide.min.js"></script>
+  <style>
+    :root {
+      --bg: #f5f7fb;
+      --panel: #ffffff;
+      --panel-strong: #eef3f8;
+      --border: #d8e0ea;
+      --text: #172033;
+      --muted: #657286;
+      --blue: #2563eb;
+      --purple: #7c3aed;
+      --teal: #0f9f8f;
+      --orange: #e87521;
+      --red: #dc2626;
+      --green: #15803d;
+      --gray: #64748b;
+      --shadow: 0 8px 22px rgba(21, 32, 51, 0.09);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    .app {
+      min-height: 100vh;
+      display: grid;
+      grid-template-rows: auto 1fr;
+    }
+
+    .topbar {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 16px;
+      align-items: center;
+      padding: 14px 18px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 20px;
+      line-height: 1.2;
+      font-weight: 700;
+      letter-spacing: 0;
+    }
+
+    .subline {
+      margin-top: 4px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .btn {
+      height: 34px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--panel);
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 0 11px;
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .btn:hover { border-color: #a8b7c9; background: #f9fbff; }
+    .btn.primary { background: var(--blue); color: #fff; border-color: var(--blue); }
+
+    .main {
+      display: grid;
+      grid-template-columns: minmax(620px, 1fr) 430px;
+      gap: 14px;
+      padding: 14px;
+      min-height: 0;
+    }
+
+    .map-shell,
+    .side {
+      min-height: 0;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--panel);
+      box-shadow: var(--shadow);
+    }
+
+    .map-shell {
+      display: grid;
+      grid-template-rows: auto 1fr;
+      overflow: hidden;
+    }
+
+    .filters {
+      display: grid;
+      grid-template-columns: 1.2fr repeat(2, minmax(120px, 170px)) auto;
+      gap: 10px;
+      padding: 12px;
+      border-bottom: 1px solid var(--border);
+      background: #fbfcfe;
+    }
+
+    .search,
+    select {
+      width: 100%;
+      height: 36px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0 10px;
+      background: #fff;
+      color: var(--text);
+      font-size: 13px;
+    }
+
+    .type-controls {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+      padding: 0 12px 12px;
+      background: #fbfcfe;
+    }
+
+    .toggle {
+      height: 30px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0 8px;
+      background: #fff;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text);
+      white-space: nowrap;
+    }
+
+    .toggle input { margin: 0; }
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 999px;
+      display: inline-block;
+    }
+
+    #map { width: 100%; height: 100%; min-height: 520px; }
+
+    .side {
+      overflow: auto;
+      display: grid;
+      grid-template-rows: auto auto auto 1fr;
+    }
+
+    .section {
+      padding: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .section:last-child { border-bottom: 0; }
+
+    .section-title {
+      margin: 0 0 10px;
+      font-size: 14px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .metric-card {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      background: var(--panel-strong);
+      min-height: 68px;
+    }
+
+    .metric-card .label {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .metric-card .value {
+      font-size: 22px;
+      line-height: 1.1;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .type-bars {
+      display: grid;
+      gap: 7px;
+    }
+
+    .bar-row {
+      display: grid;
+      grid-template-columns: 58px 1fr 36px;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .bar-track {
+      height: 8px;
+      background: #e4ebf3;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 6px;
+      padding: 10px 14px 0;
+      background: #fff;
+    }
+
+    .tab {
+      border: 1px solid var(--border);
+      border-bottom-color: transparent;
+      border-radius: 8px 8px 0 0;
+      background: #f8fafc;
+      padding: 8px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .tab.active {
+      background: #fff;
+      color: var(--blue);
+    }
+
+    .list {
+      display: grid;
+      gap: 8px;
+    }
+
+    .item {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      background: #fff;
+    }
+
+    .item.actionable {
+      cursor: pointer;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+    }
+
+    .item.actionable:hover {
+      border-color: #94a3b8;
+      box-shadow: 0 6px 16px rgba(21, 32, 51, 0.12);
+      transform: translateY(-1px);
+    }
+
+    .item-title {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 6px;
+      font-weight: 700;
+      font-size: 13px;
+    }
+
+    .item-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.35;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      border-radius: 999px;
+      padding: 3px 7px;
+      font-size: 11px;
+      font-weight: 700;
+      border: 1px solid transparent;
+      white-space: nowrap;
+    }
+
+    .badge.high { background: #fee2e2; color: #991b1b; border-color: #fecaca; }
+    .badge.medium { background: #fff7ed; color: #9a3412; border-color: #fed7aa; }
+    .badge.low { background: #eef2ff; color: #3730a3; border-color: #c7d2fe; }
+    .badge.normal { background: #ecfdf5; color: #166534; border-color: #bbf7d0; }
+    .badge.closed { background: #f1f5f9; color: #475569; border-color: #cbd5e1; }
+
+    .popup {
+      min-width: 260px;
+      color: var(--text);
+    }
+
+    .popup h3 {
+      margin: 0 0 6px;
+      font-size: 15px;
+    }
+
+    .popup .line {
+      display: grid;
+      grid-template-columns: 84px 1fr;
+      gap: 8px;
+      padding: 3px 0;
+      font-size: 12px;
+    }
+
+    .popup .k { color: var(--muted); }
+    .popup .v { color: var(--text); font-weight: 600; }
+
+    .selected-shop-ring {
+      animation: selected-shop-pulse 1.35s ease-in-out infinite;
+      filter: drop-shadow(0 0 7px rgba(17, 24, 39, 0.35));
+    }
+
+    .selected-shop-label {
+      pointer-events: none;
+    }
+
+    .selected-shop-label span {
+      display: block;
+      max-width: 260px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      border: 1px solid #111827;
+      border-radius: 8px;
+      background: #111827;
+      color: #fff;
+      box-shadow: 0 8px 18px rgba(17, 24, 39, 0.22);
+      font-size: 12px;
+      font-weight: 800;
+      line-height: 1;
+      padding: 7px 9px;
+      text-align: center;
+    }
+
+    .coverage-shop-ring {
+      animation: selected-shop-pulse 1.35s ease-in-out infinite;
+      filter: drop-shadow(0 0 8px rgba(220, 38, 38, 0.35));
+    }
+
+    .coverage-shop-label {
+      pointer-events: none;
+    }
+
+    .coverage-shop-label span {
+      display: block;
+      max-width: 260px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      border: 1px solid #dc2626;
+      border-radius: 8px;
+      background: #dc2626;
+      color: #fff;
+      box-shadow: 0 8px 18px rgba(220, 38, 38, 0.22);
+      font-size: 12px;
+      font-weight: 800;
+      line-height: 1;
+      padding: 7px 9px;
+      text-align: center;
+    }
+
+    @keyframes selected-shop-pulse {
+      0%, 100% { stroke-width: 3; stroke-opacity: 0.95; }
+      50% { stroke-width: 7; stroke-opacity: 0.45; }
+    }
+
+    .empty {
+      color: var(--muted);
+      font-size: 13px;
+      padding: 10px 0;
+    }
+
+    .leaflet-popup-content-wrapper { border-radius: 8px; }
+
+    .detail-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 2000;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: rgba(15, 23, 42, 0.54);
+      padding: 18px;
+    }
+
+    .detail-modal.open { display: flex; }
+
+    .detail-panel {
+      width: min(1180px, 96vw);
+      max-height: 92vh;
+      overflow: auto;
+      border-radius: 8px;
+      background: #fff;
+      box-shadow: 0 28px 60px rgba(15, 23, 42, 0.28);
+      border: 1px solid var(--border);
+    }
+
+    .detail-header {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 12px;
+      align-items: start;
+      padding: 16px 18px;
+      background: #fff;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .detail-header h2 {
+      margin: 0;
+      font-size: 20px;
+      letter-spacing: 0;
+    }
+
+    .detail-sub {
+      margin-top: 6px;
+      color: var(--muted);
+      font-size: 13px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .icon-btn {
+      width: 34px;
+      height: 34px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #fff;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--muted);
+    }
+
+    .icon-btn:hover { color: var(--red); border-color: #fecaca; background: #fff5f5; }
+
+    .detail-body {
+      display: grid;
+      gap: 14px;
+      padding: 16px 18px 18px;
+    }
+
+    .detail-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #f8fafc;
+      padding: 10px 12px;
+    }
+
+    .period-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #fff;
+    }
+
+    .period-btn {
+      height: 30px;
+      min-width: 58px;
+      border: 0;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--muted);
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .period-btn.active {
+      background: #111827;
+      color: #fff;
+    }
+
+    .period-note {
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    .detail-kpis {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(120px, 1fr));
+      gap: 10px;
+    }
+
+    .detail-kpi {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      background: #f8fafc;
+      min-height: 70px;
+    }
+
+    .detail-kpi .label {
+      color: var(--muted);
+      font-size: 12px;
+      margin-bottom: 5px;
+    }
+
+    .detail-kpi .value {
+      font-size: 20px;
+      font-weight: 800;
+    }
+
+    .detail-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .detail-card {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #fff;
+      padding: 12px;
+    }
+
+    .detail-card h3 {
+      margin: 0 0 10px;
+      font-size: 14px;
+    }
+
+    .detail-chart {
+      width: 100%;
+      height: 260px;
+    }
+
+    .chart-empty {
+      height: 100%;
+      min-height: 180px;
+      display: grid;
+      place-items: center;
+      color: var(--muted);
+      font-size: 13px;
+      text-align: center;
+      padding: 16px;
+      border: 1px dashed var(--border);
+      border-radius: 8px;
+      background: #f8fafc;
+    }
+
+    .detail-info {
+      display: grid;
+      grid-template-columns: 130px 1fr;
+      gap: 8px 12px;
+      color: var(--text);
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    .detail-info .k { color: var(--muted); }
+    .detail-info .v { font-weight: 600; overflow-wrap: anywhere; }
+
+    .explain-list {
+      margin: 0;
+      padding-left: 18px;
+      color: var(--text);
+      line-height: 1.65;
+      font-size: 13px;
+    }
+
+    .rec-focus {
+      border: 1px solid #bfdbfe;
+      background: #eff6ff;
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 13px;
+      color: #1e3a8a;
+      line-height: 1.5;
+    }
+
+    .risk-summary {
+      margin-bottom: 10px;
+      font-weight: 700;
+    }
+
+    .action-list {
+      margin: 8px 0 0;
+      padding-left: 18px;
+      color: var(--text);
+      line-height: 1.65;
+      font-size: 13px;
+    }
+
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .section-head .section-title {
+      margin: 0;
+    }
+
+    .inspection-controls {
+      display: grid;
+      grid-template-columns: 112px 1fr;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .inspection-status,
+    .inspection-remark {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #fff;
+      color: var(--text);
+      font: inherit;
+      font-size: 12px;
+      padding: 7px 8px;
+    }
+
+    .inspection-remark {
+      min-height: 34px;
+      resize: vertical;
+      line-height: 1.45;
+    }
+
+    @media (max-width: 1100px) {
+      .main { grid-template-columns: 1fr; }
+      .side { max-height: none; }
+      .filters { grid-template-columns: 1fr 1fr; }
+      #map { min-height: 520px; }
+      .detail-kpis { grid-template-columns: repeat(3, 1fr); }
+      .detail-grid { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 680px) {
+      .topbar { grid-template-columns: 1fr; }
+      .top-actions { justify-content: flex-start; }
+      .main { padding: 8px; }
+      .filters { grid-template-columns: 1fr; }
+      .summary-grid { grid-template-columns: 1fr; }
+      #map { min-height: 440px; }
+      .detail-modal { padding: 6px; align-items: stretch; }
+      .detail-panel { width: 100%; max-height: 100%; }
+      .detail-kpis { grid-template-columns: repeat(2, 1fr); }
+      .detail-header h2 { font-size: 17px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div>
+        <h1>After-Sales ASC / OSC / OSRP 网点地图诊断看板</h1>
+        <div class="subline" id="sourceLine">加载数据中</div>
+      </div>
+      <div class="top-actions">
+        <button class="btn" id="fitBtn" title="Fit all visible points"><i data-lucide="maximize-2" size="16"></i>适配地图</button>
+        <button class="btn" id="resetBtn" title="Clear filters"><i data-lucide="rotate-ccw" size="16"></i>重置筛选</button>
+        <a class="btn primary" href="asc_osc_dashboard.html"><i data-lucide="bar-chart-3" size="16"></i>运营KPI</a>
+      </div>
+    </header>
+
+    <main class="main">
+      <section class="map-shell">
+        <div>
+          <div class="filters">
+            <input class="search" id="searchInput" placeholder="搜索网点编码、名称、城市">
+            <select id="stateSelect"><option value="">全部 State</option></select>
+            <select id="citySelect"><option value="">全部 City</option></select>
+            <select id="riskSelect">
+              <option value="">全部风险</option>
+              <option value="High">High</option>
+              <option value="Medium">Medium</option>
+              <option value="Low">Low</option>
+              <option value="Normal">Normal</option>
+            </select>
+          </div>
+          <div class="type-controls">
+            <label class="toggle"><input type="checkbox" data-type="ASC-E" checked><span class="dot" style="background:#2563eb"></span>ASC-E</label>
+            <label class="toggle"><input type="checkbox" data-type="ASC-M" checked><span class="dot" style="background:#7c3aed"></span>ASC-M</label>
+            <label class="toggle"><input type="checkbox" data-type="OSRP" checked><span class="dot" style="background:#0f9f8f"></span>OSRP</label>
+            <label class="toggle"><input type="checkbox" data-type="OSC" checked><span class="dot" style="background:#e87521"></span>OSC</label>
+            <label class="toggle"><input type="checkbox" id="closedToggle"><span class="dot" style="background:#64748b"></span>关闭点</label>
+          </div>
+        </div>
+        <div id="map"></div>
+      </section>
+
+      <aside class="side">
+        <section class="section">
+          <h2 class="section-title"><i data-lucide="layout-dashboard" size="16"></i>当前网络</h2>
+          <div class="summary-grid" id="summaryGrid"></div>
+        </section>
+
+        <section class="section">
+          <h2 class="section-title"><i data-lucide="layers" size="16"></i>类型分布</h2>
+          <div class="type-bars" id="typeBars"></div>
+        </section>
+
+        <div class="tabs">
+          <button class="tab active" data-tab="risk">异常建议</button>
+          <button class="tab" data-tab="asc-risk">ASC风控</button>
+          <button class="tab" data-tab="coverage">覆盖建议</button>
+          <button class="tab" data-tab="inspection">巡检清单</button>
+          <button class="tab" data-tab="coords">坐标待修</button>
+          <button class="tab" data-tab="closed">关闭清单</button>
+        </div>
+
+        <section class="section" id="tabPanel"></section>
+      </aside>
+    </main>
+  </div>
+
+  <div class="detail-modal" id="detailModal" aria-hidden="true">
+    <div class="detail-panel" role="dialog" aria-modal="true" aria-labelledby="detailTitle">
+      <div class="detail-header">
+        <div>
+          <h2 id="detailTitle">网点详情</h2>
+          <div class="detail-sub" id="detailSub"></div>
+        </div>
+        <button class="icon-btn" id="detailClose" title="关闭"><i data-lucide="x" size="18"></i></button>
+      </div>
+      <div class="detail-body" id="detailBody"></div>
+    </div>
+  </div>
+
+  <script>
+    const DATA_URL = "data/network_map.json";
+    const COLORS = {
+      "ASC-E": "#2563eb",
+      "ASC-M": "#7c3aed",
+      "OSRP": "#0f9f8f",
+      "OSC": "#e87521",
+      "Closed": "#64748b"
+    };
+    const RISK_COLORS = {
+      High: "#dc2626",
+      Medium: "#e87521",
+      Low: "#f59e0b",
+      Normal: "#16a34a",
+      Closed: "#64748b"
+    };
+    const DETAIL_PERIODS = [
+      { key: "7d", label: "7天", days: 7, grain: "day" },
+      { key: "30d", label: "30天", days: 30, grain: "day" },
+      { key: "90d", label: "90天", days: 90, grain: "month" },
+      { key: "180d", label: "180天", days: 180, grain: "month" },
+      { key: "all", label: "全部", days: null, grain: "month" }
+    ];
+    const DEFAULT_DETAIL_PERIOD = "90d";
+    const INSPECTION_STORAGE_KEY = "ascDataShow.inspectionStatus.v1";
+    const INSPECTION_STATUSES = ["未处理", "跟进中", "已关闭", "误报"];
+
+    let dataset = null;
+    let map = null;
+    let markerLayer = null;
+    let highlightLayer = null;
+    let currentTab = "risk";
+    let inspectionState = {};
+    let detailCharts = [];
+    let detailState = { shop: null, focusRec: null, periodKey: DEFAULT_DETAIL_PERIOD };
+    let selectedRecommendation = null;
+    let highlightMode = null;
+    let highlightedShopCode = null;
+
+    const fmt = new Intl.NumberFormat("en-US");
+
+    function esc(value) {
+      return String(value ?? "").replace(/[&<>"']/g, (ch) => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        "\"": "&quot;",
+        "'": "&#39;"
+      }[ch]));
+    }
+
+    function pct(value) {
+      if (value === null || value === undefined || value === "") return "-";
+      const n = Number(value);
+      if (!Number.isFinite(n)) return "-";
+      return `${n.toFixed(1)}%`;
+    }
+
+    function num(value) {
+      if (value === null || value === undefined || value === "") return "-";
+      const n = Number(value);
+      if (!Number.isFinite(n)) return "-";
+      return fmt.format(n);
+    }
+
+    function metricValue(value) {
+      return typeof value === "number" ? num(value) : esc(value);
+    }
+
+    function shortageText(value) {
+      return shortageAvailable() ? pct(value) : "N/A";
+    }
+
+    function poText(value) {
+      return shortageAvailable() ? pct(value) : "N/A";
+    }
+
+    function hours(value) {
+      const text = num(value);
+      return text === "-" ? "-" : `${text}h`;
+    }
+
+    function shortText(value, max = 120) {
+      const text = String(value || "");
+      return text.length > max ? `${text.slice(0, max)}...` : text;
+    }
+
+    function mapCenter() {
+      const center = dataset?.map_center || {};
+      const lat = Number(center.lat ?? -2.5);
+      const lng = Number(center.lng ?? 118);
+      const zoom = Number(center.zoom ?? 5);
+      return {
+        lat: Number.isFinite(lat) ? lat : -2.5,
+        lng: Number.isFinite(lng) ? lng : 118,
+        zoom: Number.isFinite(zoom) ? zoom : 5
+      };
+    }
+
+    function shortageAvailable() {
+      return Boolean(dataset?.summary?.shortage_data_available);
+    }
+
+    function cnPriority(priority) {
+      return {
+        High: "高优先级",
+        Medium: "中优先级",
+        Low: "低优先级",
+        Normal: "正常"
+      }[priority] || priority || "信息";
+    }
+
+    function cnReason(code) {
+      return {
+        no_recent_orders: "最近90天没有订单，需要确认是否仍在运营",
+        no_orders_60d: "最近60天没有订单，需要复核网点状态",
+        low_recent_activity: "近期订单很少，可能存在低活跃或分流问题",
+        high_service_tat: "Service TAT 超过72小时，客户等待时间偏长",
+        high_repair_tat: "Repair TAT 超过48小时，维修环节偏慢",
+        high_shortage_rate: "缺料率明显高于目标，需要检查备件准备",
+        po_same_day_low: "缺料后没有及时当天申请 PO",
+        sto_satisfy_low: "发货满足率低，备件供应链响应不足",
+        logistics_48h_low: "物流48小时到料率低，配送时效需要复核"
+      }[code] || code;
+    }
+
+    function cnAction(rec) {
+      if (!rec) return "";
+      if (rec.type === "asc_integrity_risk") {
+        return rec.suggested_action || "建议区域负责人复核该 ASC 风控信号，并形成巡检结论。";
+      }
+      if (rec.type === "coverage_gap") {
+        if ((rec.active_shop_count || 0) === 0) {
+          return "该城市当前没有 active 服务点，建议复核是否需要补一个替代 ASC/OSRP，或明确由邻近网点承接。";
+        }
+        return "该城市关闭后只剩少量 active 网点，建议观察剩余网点负载和客户距离。";
+      }
+      if (rec.type === "expansion_watch") {
+        return "该区域 active 点少但近180天订单不低，建议评估新增收发点或卫星点。";
+      }
+      const reasons = rec.reason_codes || [];
+      if (reasons.includes("no_recent_orders") || reasons.includes("no_orders_60d")) {
+        return "建议先确认该网点是否实际营业；若营业，检查为何没有录单；若停业，纳入关闭清单。";
+      }
+      if (reasons.includes("high_service_tat") || reasons.includes("high_repair_tat")) {
+        return "建议查看未完结订单、技师排班和返修流程，必要时安排技术支援。";
+      }
+      if (reasons.includes("high_shortage_rate") || reasons.includes("po_same_day_low")) {
+        return "建议检查常用备件安全库存和 PO 当日申请纪律。";
+      }
+      return "建议区域负责人复核该网点近期运营数据，并给出跟进动作。";
+    }
+
+    function cnEvidence(text) {
+      return String(text || "")
+        .replace("No orders in the latest 90 days", "最近90天没有订单")
+        .replace("No orders in the latest 60 days", "最近60天没有订单")
+        .replace("Only", "最近30天仅")
+        .replace("orders in the latest 30 days", "单")
+        .replace("Average Service TAT", "平均 Service TAT")
+        .replace("Average Repair TAT", "平均 Repair TAT")
+        .replace("exceeds", "超过")
+        .replace("Shortage rate", "缺料率")
+        .replace("exceeds target", "超过目标")
+        .replace("PO same-day rate", "PO 当日申请率")
+        .replace("is below", "低于")
+        .replace("STO satisfy rate", "发货满足率")
+        .replace("Logistics 48H rate", "物流48小时到料率")
+        .replace(/(\d+) closed\/history point\(s\) and no current active point in (.+)/, "$2 有 $1 个关闭/历史点，当前没有 active 网点")
+        .replace(/(\d+) closed\/history point\(s\), only 1 current active point in (.+)/, "$2 有 $1 个关闭/历史点，当前只剩1个 active 网点");
+    }
+
+    function toNumber(value, fallback = 0) {
+      const n = Number(value);
+      return Number.isFinite(n) ? n : fallback;
+    }
+
+    function oneDecimal(value) {
+      const n = Number(value);
+      if (!Number.isFinite(n)) return "-";
+      return fmt.format(Math.round(n * 10) / 10);
+    }
+
+    function shopRules(shop) {
+      return dataset?.risk_rules?.[shop?.shop_type] || {};
+    }
+
+    function ruleNumber(shop, key, fallback) {
+      return toNumber(shopRules(shop)[key], fallback);
+    }
+
+    function metricNumber(metrics, key, fallback = 0) {
+      return toNumber(metrics?.[key], fallback);
+    }
+
+    function sortedMonthlyRows(metrics) {
+      return (metrics?.monthly_trend || [])
+        .filter((row) => row && row.YearMonth)
+        .slice()
+        .sort((a, b) => String(a.YearMonth).localeCompare(String(b.YearMonth)));
+    }
+
+    function latestTwoMonthlyRows(metrics) {
+      const rows = sortedMonthlyRows(metrics);
+      return rows.length >= 2 ? [rows[rows.length - 2], rows[rows.length - 1]] : [null, null];
+    }
+
+    function averageMonthlyOrdersForDisplay(metrics) {
+      const values = sortedMonthlyRows(metrics)
+        .map((row) => toNumber(row.Total_JS, 0))
+        .filter((value) => value > 0);
+      if (!values.length) return null;
+      return values.reduce((sum, value) => sum + value, 0) / values.length;
+    }
+
+    function monthValue(row, key) {
+      return toNumber(row?.[key], 0);
+    }
+
+    function hasAnyReason(reasons, codes) {
+      return codes.some((code) => reasons.includes(code));
+    }
+
+    function uniqueList(items) {
+      return Array.from(new Set(items.filter(Boolean)));
+    }
+
+    function normalizeRiskItems(items) {
+      return (items || []).map((item) => ({
+        code: item.code || item.risk_code || "",
+        category: item.category || "",
+        title: item.title || item.risk_title || "风险信号",
+        priority: item.priority || "",
+        explanation: item.explanation || "",
+        evidence: item.evidence || [],
+        owner_roles: item.owner_roles || [],
+        suggested_actions: item.suggested_actions || []
+      }));
+    }
+
+    function flattenRiskEvidence(items) {
+      return uniqueList(normalizeRiskItems(items).flatMap((item) => item.evidence || []));
+    }
+
+    function flattenRiskActions(items) {
+      return uniqueList(normalizeRiskItems(items).flatMap((item) => item.suggested_actions || []));
+    }
+
+    function flattenRiskOwners(items) {
+      return uniqueList(normalizeRiskItems(items).flatMap((item) => item.owner_roles || []));
+    }
+
+    const TAT_REASON_CODES = [
+      "high_service_tat",
+      "service_tat_above_skill_baseline",
+      "high_repair_tat",
+      "service_tat_trend_worse",
+      "repair_tat_trend_worse"
+    ];
+    const SHORTAGE_REASON_CODES = ["high_shortage_rate", "po_same_day_low", "shortage_trend_worse"];
+    const OUTPUT_REASON_CODES = ["no_recent_orders", "no_orders_medium_window", "low_recent_activity", "low_monthly_volume", "order_drop_mom"];
+
+    const OPERATIONAL_REASON_DEFS = {
+      no_recent_orders: {
+        title: "网点疑似停摆风险",
+        explanation: (shop) => {
+          const days = ruleNumber(shop, "no_order_high_days", 60);
+          return `历史有订单，但最近${days}天没有系统建单，可能已停业、半停业、客流转移，或存在系统外处理。`;
+        },
+        evidence: (shop) => {
+          const metrics = shop?.metrics || {};
+          const days = ruleNumber(shop, "no_order_high_days", 60);
+          return [
+            `最近${days}天订单为0`,
+            `历史总工单 ${num(metrics.total_js)}，最后订单 ${metrics.last_order_date || "-"}`
+          ];
+        }
+      },
+      no_orders_medium_window: {
+        title: "网点活跃度中断观察",
+        explanation: (shop) => {
+          const days = ruleNumber(shop, "no_order_medium_days", 30);
+          return `最近${days}天没有系统建单，暂未达到停摆红线，但需要确认是否为季节波动或实际停业。`;
+        },
+        evidence: (shop) => {
+          const metrics = shop?.metrics || {};
+          const days = ruleNumber(shop, "no_order_medium_days", 30);
+          return [
+            `最近${days}天订单为0`,
+            `历史总工单 ${num(metrics.total_js)}，最后订单 ${metrics.last_order_date || "-"}`
+          ];
+        }
+      },
+      low_recent_activity: {
+        title: "近期产出偏低风险",
+        explanation: (shop) => {
+          const metrics = shop?.metrics || {};
+          const limit = ruleNumber(shop, "low_recent_30d", 0);
+          return `最近30天只有 ${num(metrics.orders_last_30d)} 单，低于${shop?.shop_type || "该类型"}低产出线 ${limit} 单，需确认客流、人员或建单完整性。`;
+        },
+        evidence: (shop) => {
+          const metrics = shop?.metrics || {};
+          return [
+            `近30天订单 ${num(metrics.orders_last_30d)} / 低产出线 ${ruleNumber(shop, "low_recent_30d", 0)} 单`,
+            `历史总工单 ${num(metrics.total_js)} / 样本门槛 ${ruleNumber(shop, "low_activity_min_total", 0)} 单`
+          ];
+        }
+      },
+      low_monthly_volume: {
+        title: "长期产出偏低风险",
+        explanation: (shop) => {
+          const avg = averageMonthlyOrdersForDisplay(shop?.metrics || {});
+          const line = ruleNumber(shop, "low_avg_monthly_js", 30);
+          return `历史有单月份月均 ${avg === null ? "-" : oneDecimal(avg)} 单，低于 ${line} 单/月基线，说明长期承接量偏弱。`;
+        },
+        evidence: (shop) => {
+          const metrics = shop?.metrics || {};
+          const avg = averageMonthlyOrdersForDisplay(metrics);
+          return [
+            `历史有单月份月均 ${avg === null ? "-" : oneDecimal(avg)} 单 / 基线 ${ruleNumber(shop, "low_avg_monthly_js", 30)} 单`,
+            `近90天 ${num(metrics.orders_last_90d)} 单，近180天 ${num(metrics.orders_last_180d)} 单`
+          ];
+        }
+      },
+      high_service_tat: {
+        title: "服务时效严重超线",
+        explanation: (shop) => {
+          const metrics = shop?.metrics || {};
+          return `平均 Service TAT ${hours(metrics.avg_service_tat)}，超过严重线 ${ruleNumber(shop, "service_high_hours", 72)}h，客户等待和履约风险较高。`;
+        },
+        evidence: (shop) => {
+          const metrics = shop?.metrics || {};
+          return [
+            `平均 Service TAT ${hours(metrics.avg_service_tat)} / 严重线 ${ruleNumber(shop, "service_high_hours", 72)}h`,
+            `Repair TAT ${hours(metrics.avg_repair_tat)}，缺料率 ${shortageText(metrics.shortage_rate)}`
+          ];
+        }
+      },
+      service_tat_above_skill_baseline: {
+        title: "服务时效偏慢",
+        explanation: (shop) => {
+          const metrics = shop?.metrics || {};
+          return `平均 Service TAT ${hours(metrics.avg_service_tat)}，高于${shop?.shop_type || "该类型"}目标 ${ruleNumber(shop, "service_target_hours", 24)}h，需要判断是备件、排班、维修流程还是交付环节导致。`;
+        },
+        evidence: (shop) => {
+          const metrics = shop?.metrics || {};
+          return [
+            `平均 Service TAT ${hours(metrics.avg_service_tat)} / 目标 ${ruleNumber(shop, "service_target_hours", 24)}h`,
+            `同期缺料率 ${shortageText(metrics.shortage_rate)}，PO当日率 ${poText(metrics.po_same_day_rate)}`
+          ];
+        }
+      },
+      high_repair_tat: {
+        title: "维修处理时效偏慢",
+        explanation: (shop) => {
+          const metrics = shop?.metrics || {};
+          return `平均 Repair TAT ${hours(metrics.avg_repair_tat)}，高于目标 ${ruleNumber(shop, "repair_target_hours", 48)}h，可能与技术能力、排班或疑难机处理有关。`;
+        },
+        evidence: (shop) => {
+          const metrics = shop?.metrics || {};
+          return [
+            `平均 Repair TAT ${hours(metrics.avg_repair_tat)} / 目标 ${ruleNumber(shop, "repair_target_hours", 48)}h`,
+            `Service TAT ${hours(metrics.avg_service_tat)}`
+          ];
+        }
+      },
+      high_shortage_rate: {
+        title: "缺料率超目标风险",
+        explanation: (shop) => {
+          const metrics = shop?.metrics || {};
+          const target = metricNumber(metrics, "po_target_rate", ruleNumber(shop, "shortage_target", 25));
+          return `缺料率 ${shortageText(metrics.shortage_rate)}，高于目标 ${target}%，可能直接推高TAT，也可能反映安全库存或备件预测问题。`;
+        },
+        evidence: (shop) => {
+          const metrics = shop?.metrics || {};
+          const target = metricNumber(metrics, "po_target_rate", ruleNumber(shop, "shortage_target", 25));
+          return [
+            `缺料率 ${shortageText(metrics.shortage_rate)} / 目标 ${target}%`,
+            `PO当日率 ${poText(metrics.po_same_day_rate)}`
+          ];
+        }
+      },
+      po_same_day_low: {
+        title: "PO 当日申请纪律风险",
+        explanation: (shop) => {
+          const metrics = shop?.metrics || {};
+          return `存在缺料时，PO当日率 ${poText(metrics.po_same_day_rate)} 低于观察线 ${ruleNumber(shop, "po_same_day_watch", 95)}%，说明缺料处理链路可能拖慢。`;
+        },
+        evidence: (shop) => {
+          const metrics = shop?.metrics || {};
+          return [
+            `PO当日率 ${poText(metrics.po_same_day_rate)} / 观察线 ${ruleNumber(shop, "po_same_day_watch", 95)}%`,
+            `缺料率 ${shortageText(metrics.shortage_rate)}`
+          ];
+        }
+      },
+      service_tat_trend_worse: {
+        title: "Service TAT 环比恶化",
+        explanation: (shop) => {
+          const [prev, cur] = latestTwoMonthlyRows(shop?.metrics || {});
+          if (!prev || !cur) return "最新月 Service TAT 较上月明显变差，需要确认是否出现集中缺料、人员变化或积压。";
+          return `最新月 ${cur.YearMonth} Service TAT ${hours(cur.Avg_Service_TAT)}，高于上月 ${prev.YearMonth} 的 ${hours(prev.Avg_Service_TAT)}，且超过目标线。`;
+        },
+        evidence: (shop) => {
+          const [prev, cur] = latestTwoMonthlyRows(shop?.metrics || {});
+          if (!prev || !cur) return ["最新月 Service TAT 环比恶化"];
+          return [
+            `${prev.YearMonth} Service TAT ${hours(prev.Avg_Service_TAT)} -> ${cur.YearMonth} ${hours(cur.Avg_Service_TAT)}`,
+            `最新月订单 ${num(cur.Total_JS)} 单`
+          ];
+        }
+      },
+      repair_tat_trend_worse: {
+        title: "Repair TAT 环比恶化",
+        explanation: (shop) => {
+          const [prev, cur] = latestTwoMonthlyRows(shop?.metrics || {});
+          if (!prev || !cur) return "最新月 Repair TAT 较上月明显变差，需要确认维修环节是否出现疑难机堆积或排班问题。";
+          return `最新月 ${cur.YearMonth} Repair TAT ${hours(cur.Avg_Repair_TAT)}，高于上月 ${prev.YearMonth} 的 ${hours(prev.Avg_Repair_TAT)}。`;
+        },
+        evidence: (shop) => {
+          const [prev, cur] = latestTwoMonthlyRows(shop?.metrics || {});
+          if (!prev || !cur) return ["最新月 Repair TAT 环比恶化"];
+          return [
+            `${prev.YearMonth} Repair TAT ${hours(prev.Avg_Repair_TAT)} -> ${cur.YearMonth} ${hours(cur.Avg_Repair_TAT)}`,
+            `最新月订单 ${num(cur.Total_JS)} 单`
+          ];
+        }
+      },
+      shortage_trend_worse: {
+        title: "缺料率环比恶化",
+        explanation: (shop) => {
+          const [prev, cur] = latestTwoMonthlyRows(shop?.metrics || {});
+          if (!prev || !cur) return "最新月缺料率较上月明显变差，需要优先处理备件预测和补货。";
+          return `最新月 ${cur.YearMonth} 缺料率 ${shortageText(cur.Shortage_Rate)}，高于上月 ${prev.YearMonth} 的 ${shortageText(prev.Shortage_Rate)}，且超过目标线。`;
+        },
+        evidence: (shop) => {
+          const [prev, cur] = latestTwoMonthlyRows(shop?.metrics || {});
+          if (!prev || !cur) return ["最新月缺料率环比恶化"];
+          return [
+            `${prev.YearMonth} 缺料率 ${shortageText(prev.Shortage_Rate)} -> ${cur.YearMonth} ${shortageText(cur.Shortage_Rate)}`,
+            `最新月PO当日率 ${poText(cur.PO_Same_Day_Rate)}`
+          ];
+        }
+      },
+      order_drop_mom: {
+        title: "订单环比下滑风险",
+        explanation: (shop) => {
+          const [prev, cur] = latestTwoMonthlyRows(shop?.metrics || {});
+          if (!prev || !cur) return "最新月订单较上月下降超过30%，需要确认需求流失、网点状态变化或系统建单异常。";
+          const drop = monthValue(prev, "Total_JS") ? (1 - monthValue(cur, "Total_JS") / monthValue(prev, "Total_JS")) * 100 : 0;
+          return `最新月 ${cur.YearMonth} 订单 ${num(cur.Total_JS)} 单，较上月 ${prev.YearMonth} 的 ${num(prev.Total_JS)} 单下降 ${pct(drop)}。`;
+        },
+        evidence: (shop) => {
+          const [prev, cur] = latestTwoMonthlyRows(shop?.metrics || {});
+          if (!prev || !cur) return ["最新月订单环比下滑"];
+          return [
+            `${prev.YearMonth} 订单 ${num(prev.Total_JS)} -> ${cur.YearMonth} ${num(cur.Total_JS)}`,
+            `近30天订单 ${num(shop?.metrics?.orders_last_30d)}`
+          ];
+        }
+      }
+    };
+
+    function operationalPrimaryTitle(reasons) {
+      const hasTat = hasAnyReason(reasons, TAT_REASON_CODES);
+      const hasShortage = hasAnyReason(reasons, SHORTAGE_REASON_CODES);
+      const hasOutput = hasAnyReason(reasons, OUTPUT_REASON_CODES);
+      if (hasAnyReason(reasons, ["no_recent_orders", "no_orders_medium_window"])) return "网点活跃度中断风险";
+      if (hasShortage && hasTat) return "备件缺料主导的服务时效风险";
+      if (hasAnyReason(reasons, ["high_shortage_rate", "po_same_day_low"])) return "备件准备与PO纪律风险";
+      if (hasTat) return "服务/维修时效风险";
+      if (hasOutput && reasons.includes("order_drop_mom")) return "产出持续下滑风险";
+      if (hasAnyReason(reasons, ["service_tat_trend_worse", "repair_tat_trend_worse", "shortage_trend_worse"])) return "最新月运营恶化风险";
+      if (hasOutput) return "网点产出偏低风险";
+      return "运营异常风险";
+    }
+
+    function operationalActions(reasons) {
+      const actions = [];
+      const hasTat = hasAnyReason(reasons, TAT_REASON_CODES);
+      const hasShortage = hasAnyReason(reasons, SHORTAGE_REASON_CODES);
+      const hasOutput = hasAnyReason(reasons, OUTPUT_REASON_CODES);
+      if (hasAnyReason(reasons, ["no_recent_orders", "no_orders_medium_window"])) {
+        actions.push("区域负责人先确认网点是否仍正常营业；如已停摆，更新网点状态并明确客户需求由哪个邻近网点承接。");
+        actions.push("如网点仍营业，抽查近期开单、拒修、转修和系统建单记录，确认是否存在未建单处理。");
+      }
+      if (hasShortage && hasTat) {
+        actions.push("网点负责人当天抽查缺料未完结工单，确认是否在缺料当天提交PO。");
+        actions.push("备件负责人核查Top缺料物料、安全库存和补货周期。");
+        actions.push("区域负责人3个工作日后复盘Service TAT是否回落。");
+      } else if (hasShortage) {
+        actions.push("备件负责人核查Top缺料物料、安全库存和补货周期。");
+        actions.push("网点负责人每日关闭缺料清单，重点检查PO是否当天提交。");
+      } else if (hasTat) {
+        actions.push("网点负责人抽查超期工单，按等待备件、等待客户、维修中、待交付分层清理。");
+        actions.push("技术负责人复盘维修耗时Top工单，判断是否需要技术支持或疑难机升级。");
+      }
+      if (hasOutput) {
+        actions.push("区域负责人核查客流、人员状态、系统建单完整性和周边网点分流情况。");
+      }
+      if (hasAnyReason(reasons, ["service_tat_trend_worse", "repair_tat_trend_worse", "shortage_trend_worse", "order_drop_mom"])) {
+        actions.push("对比最近两个完整月的订单、TAT和缺料变化，确认恶化驱动而不是只看全量均值。");
+      }
+      return uniqueList(actions).slice(0, 5);
+    }
+
+    function buildOperationalRiskView(shop, source = {}) {
+      const structuredItems = normalizeRiskItems(source.risk_items || shop?.operational_risk_items || []);
+      if (structuredItems.length) {
+        const actions = source.suggested_actions || shop?.operational_suggested_actions || flattenRiskActions(structuredItems);
+        const summaryEvidence = flattenRiskEvidence(structuredItems).slice(0, 4);
+        return {
+          primaryTitle: source.primary_risk_title || shop?.primary_risk_title || structuredItems[0].title,
+          items: structuredItems,
+          summaryEvidence,
+          actions,
+          shortAction: actions[0] || "区域负责人复核该网点近期运营数据。"
+        };
+      }
+      const reasons = source.reason_codes || source.risk_reasons || shop?.risk_reasons || [];
+      const rawEvidence = source.evidence || shop?.risk_evidence || [];
+      const items = reasons.map((code, index) => {
+        const def = OPERATIONAL_REASON_DEFS[code];
+        if (!def) {
+          return {
+            code,
+            title: "运营异常信号",
+            explanation: `命中规则 ${code}，建议结合证据复核。`,
+            evidence: [cnEvidence(rawEvidence[index] || code)]
+          };
+        }
+        return {
+          code,
+          title: def.title,
+          explanation: def.explanation(shop),
+          evidence: def.evidence(shop)
+        };
+      });
+
+      if (!items.length) {
+        return {
+          primaryTitle: "暂无运营异常",
+          items: [],
+          summaryEvidence: [],
+          actions: ["保持常规观察，重点关注后续订单、TAT和缺料趋势。"],
+          shortAction: "保持常规观察"
+        };
+      }
+
+      const actions = operationalActions(reasons);
+      const summaryEvidence = uniqueList(items.flatMap((item) => item.evidence)).slice(0, 4);
+      return {
+        primaryTitle: operationalPrimaryTitle(reasons),
+        items,
+        summaryEvidence,
+        actions,
+        shortAction: actions[0] || "区域负责人复核该网点近期运营数据。"
+      };
+    }
+
+    function operationalExplanationHtml(view) {
+      if (!view.items.length) {
+        return "<li>当前没有触发运营异常规则，但仍可结合周期KPI和趋势继续观察订单、TAT和缺料变化。</li>";
+      }
+      return view.items.map((item) => `
+        <li><strong>${esc(item.title)}</strong>：${esc(item.explanation)}</li>
+      `).join("");
+    }
+
+    function operationalEvidenceHtml(view) {
+      if (!view.items.length) return "<li>未触发异常证据。</li>";
+      return view.items.map((item) => `
+        <li><strong>${esc(item.title)}</strong>：${item.evidence.map((entry) => esc(entry)).join("；")}</li>
+      `).join("");
+    }
+
+    function operationalActionsHtml(view) {
+      return (view.actions || []).map((action) => `<li>${esc(action)}</li>`).join("");
+    }
+
+    function priorityClass(priority) {
+      return String(priority || "normal").toLowerCase();
+    }
+
+    function riskColor(priority) {
+      return RISK_COLORS[priority] || RISK_COLORS.Normal;
+    }
+
+    function isAscShop(shop) {
+      return ["ASC-E", "ASC-M"].includes(shop.shop_type);
+    }
+
+    function activeTypes() {
+      return Array.from(document.querySelectorAll("[data-type]"))
+        .filter((input) => input.checked)
+        .map((input) => input.dataset.type);
+    }
+
+    function selectedFilters() {
+      return {
+        q: document.getElementById("searchInput").value.trim().toLowerCase(),
+        state: document.getElementById("stateSelect").value,
+        city: document.getElementById("citySelect").value,
+        risk: document.getElementById("riskSelect").value,
+        types: activeTypes(),
+        showClosed: document.getElementById("closedToggle").checked
+      };
+    }
+
+    function matchesSearch(shop, q) {
+      if (!q) return true;
+      return [shop.shop_code, shop.shop_name, shop.city, shop.state, shop.supplier_name]
+        .some((value) => String(value || "").toLowerCase().includes(q));
+    }
+
+    function hasCoord(shop) {
+      return shop.coord_status !== "invalid"
+        && shop.lat !== null
+        && shop.lng !== null
+        && shop.lat !== ""
+        && shop.lng !== ""
+        && Number.isFinite(Number(shop.lat))
+        && Number.isFinite(Number(shop.lng));
+    }
+
+    function clearShopHighlight() {
+      highlightMode = null;
+      highlightedShopCode = null;
+      if (highlightLayer) {
+        highlightLayer.clearLayers();
+      }
+    }
+
+    function highlightShopOnMap(shop) {
+      if (!highlightLayer || !hasCoord(shop)) return;
+      highlightMode = "shop";
+      highlightedShopCode = shop.shop_code;
+      highlightLayer.clearLayers();
+
+      const latlng = [Number(shop.lat), Number(shop.lng)];
+      const isClosed = shop.status === "Closed" || !shop.metrics;
+      const color = isClosed ? COLORS.Closed : riskColor(shop.risk_level);
+      const label = shortText(`${shop.shop_code} ${shop.shop_name || ""}`, 34);
+
+      L.circleMarker(latlng, {
+        radius: 24,
+        color: "#111827",
+        weight: 3,
+        opacity: 0.95,
+        fill: false,
+        interactive: false,
+        className: "selected-shop-ring"
+      }).addTo(highlightLayer);
+
+      L.circleMarker(latlng, {
+        radius: 14,
+        color: "#ffffff",
+        weight: 4,
+        opacity: 1,
+        fill: false,
+        interactive: false
+      }).addTo(highlightLayer);
+
+      L.circleMarker(latlng, {
+        radius: 9,
+        color,
+        weight: 2,
+        opacity: 1,
+        fillColor: color,
+        fillOpacity: 0.92,
+        interactive: false
+      }).addTo(highlightLayer);
+
+      L.marker(latlng, {
+        interactive: false,
+        icon: L.divIcon({
+          className: "selected-shop-label",
+          html: `<span>${esc(label)}</span>`,
+          iconSize: [260, 30],
+          iconAnchor: [130, 48]
+        })
+      }).addTo(highlightLayer);
+    }
+
+    function highlightCoverageOnMap(rec) {
+      if (!highlightLayer) return;
+      const points = coverageTargetShops(rec);
+      highlightMode = "coverage";
+      highlightedShopCode = null;
+      highlightLayer.clearLayers();
+      if (!points.length) return;
+
+      const color = rec.priority === "High" ? "#dc2626" : rec.priority === "Medium" ? "#e87521" : "#2563eb";
+      const latlngs = points.map((shop) => [Number(shop.lat), Number(shop.lng)]);
+      const labelLatLng = points.length === 1 ? latlngs[0] : L.latLngBounds(latlngs).getCenter();
+      const label = shortText(`Coverage: ${rec.city || rec.state || recTitle(rec)}`, 34);
+
+      points.forEach((shop) => {
+        const latlng = [Number(shop.lat), Number(shop.lng)];
+        L.circleMarker(latlng, {
+          radius: 30,
+          color,
+          weight: 3,
+          opacity: 0.95,
+          fill: false,
+          dashArray: "8 6",
+          interactive: false,
+          className: "coverage-shop-ring"
+        }).addTo(highlightLayer);
+
+        L.circleMarker(latlng, {
+          radius: 18,
+          color: "#ffffff",
+          weight: 4,
+          opacity: 1,
+          fill: false,
+          interactive: false
+        }).addTo(highlightLayer);
+
+        L.circleMarker(latlng, {
+          radius: 10,
+          color,
+          weight: 2,
+          opacity: 1,
+          fillColor: color,
+          fillOpacity: 0.92,
+          interactive: false
+        }).addTo(highlightLayer);
+      });
+
+      L.marker(labelLatLng, {
+        interactive: false,
+        icon: L.divIcon({
+          className: "coverage-shop-label",
+          html: `<span>${esc(label)}</span>`,
+          iconSize: [260, 30],
+          iconAnchor: [130, 54]
+        })
+      }).addTo(highlightLayer);
+    }
+
+    function visibleShops() {
+      const filters = selectedFilters();
+      const active = dataset.active_shops.filter((shop) => {
+        return filters.types.includes(shop.shop_type)
+          && (!filters.state || shop.state === filters.state)
+          && (!filters.city || shop.city === filters.city)
+          && (!filters.risk || shop.risk_level === filters.risk)
+          && matchesSearch(shop, filters.q);
+      });
+
+      if (!filters.showClosed) return active;
+
+      const closed = dataset.closed_shops.filter((shop) => {
+        return filters.types.includes(shop.shop_type)
+          && (!filters.state || shop.state === filters.state)
+          && (!filters.city || shop.city === filters.city)
+          && matchesSearch(shop, filters.q)
+          && hasCoord(shop);
+      }).map((shop) => ({ ...shop, status: "Closed", risk_level: "Closed" }));
+
+      return active.concat(closed);
+    }
+
+    function popupHtml(shop) {
+      const isClosed = shop.status === "Closed";
+      const metrics = shop.metrics || {};
+      const statusBadge = isClosed
+        ? `<span class="badge closed">Closed</span>`
+        : `<span class="badge ${priorityClass(shop.risk_level)}">${esc(shop.risk_level)}</span>`;
+      return `
+        <div class="popup">
+          <h3>${esc(shop.shop_name)}</h3>
+          <div style="margin-bottom:6px">${statusBadge} <span class="badge" style="background:#f8fafc;border-color:#d8e0ea;color:#172033">${esc(shop.shop_type)}</span></div>
+          <div class="line"><span class="k">Code</span><span class="v">${esc(shop.shop_code)}</span></div>
+          <div class="line"><span class="k">Location</span><span class="v">${esc([shop.city, shop.state].filter(Boolean).join(", "))}</span></div>
+          <div class="line"><span class="k">Address</span><span class="v">${esc(shortText(shop.address, 90))}</span></div>
+          ${isClosed ? `
+            <div class="line"><span class="k">Reason</span><span class="v">${esc(shop.closure_reason)}</span></div>
+            <div class="line"><span class="k">Last Order</span><span class="v">${esc(shop.last_order_date || "-")}</span></div>
+          ` : `
+            <div class="line"><span class="k">Supplier</span><span class="v">${esc(shop.supplier_name || "-")}</span></div>
+            <div class="line"><span class="k">Brands</span><span class="v">${esc(shortText(shop.brand_served, 70))}</span></div>
+            <div class="line"><span class="k">Total JS</span><span class="v">${num(metrics.total_js)}</span></div>
+            <div class="line"><span class="k">90D Orders</span><span class="v">${num(metrics.orders_last_90d)}</span></div>
+            <div class="line"><span class="k">Service TAT</span><span class="v">${hours(metrics.avg_service_tat)}</span></div>
+            <div class="line"><span class="k">Shortage</span><span class="v">${shortageText(metrics.shortage_rate)}</span></div>
+          `}
+        </div>
+      `;
+    }
+
+    function markerFor(shop) {
+      const isClosed = shop.status === "Closed";
+      const color = isClosed ? COLORS.Closed : COLORS[shop.shop_type] || COLORS.Closed;
+      const fillColor = isClosed ? COLORS.Closed : riskColor(shop.risk_level);
+      const radius = isClosed ? 6 : Math.max(7, Math.min(18, Math.sqrt((shop.metrics?.total_js || 20) / 28)));
+      const marker = L.circleMarker([Number(shop.lat), Number(shop.lng)], {
+        radius,
+        color,
+        weight: isClosed ? 1 : 2,
+        opacity: isClosed ? 0.75 : 1,
+        fillColor,
+        fillOpacity: isClosed ? 0.35 : 0.72
+      });
+      marker.bindTooltip(`${shop.shop_code} ${shop.shop_name}`, { direction: "top", opacity: 0.92 });
+      marker.on("click", () => openShopDetail(shop));
+      return marker;
+    }
+
+    function disposeDetailCharts() {
+      detailCharts.forEach((chart) => chart.dispose());
+      detailCharts = [];
+    }
+
+    function detailKpi(label, value, tone = "") {
+      return `
+        <div class="detail-kpi">
+          <div class="label">${esc(label)}</div>
+          <div class="value" style="${tone ? `color:${tone}` : ""}">${esc(value)}</div>
+        </div>
+      `;
+    }
+
+    function periodDef(periodKey) {
+      return DETAIL_PERIODS.find((item) => item.key === periodKey) || DETAIL_PERIODS[1];
+    }
+
+    function fallbackMonthlyTrend(metrics, periodKey) {
+      const monthly = metrics.monthly_trend || [];
+      const def = periodDef(periodKey);
+      if (!def.days) return monthly;
+
+      const anchorText = dataset?.summary?.raw_order_date_end || metrics.last_order_date || "";
+      const anchor = anchorText ? new Date(`${anchorText}T00:00:00Z`) : null;
+      if (!anchor || Number.isNaN(anchor.getTime())) return monthly;
+
+      const cutoff = new Date(anchor);
+      cutoff.setUTCDate(cutoff.getUTCDate() - def.days);
+      return monthly.filter((row) => {
+        const match = String(row.YearMonth || "").match(/^(\d{4})-(\d{2})$/);
+        if (!match) return true;
+        const monthEnd = new Date(Date.UTC(Number(match[1]), Number(match[2]), 0));
+        return monthEnd >= cutoff;
+      });
+    }
+
+    function fallbackPeriodMetrics(metrics, periodKey) {
+      const def = periodDef(periodKey);
+      if (!def.days) {
+        return {
+          total_js: metrics.total_js,
+          uw_qty: metrics.uw_qty,
+          ow_qty: metrics.ow_qty,
+          avg_service_tat: metrics.avg_service_tat,
+          avg_repair_tat: metrics.avg_repair_tat,
+          shortage_rate: metrics.shortage_rate,
+          po_target_rate: metrics.po_target_rate,
+          po_same_day_rate: metrics.po_same_day_rate,
+          date_start: metrics.first_order_date || "",
+          date_end: metrics.last_order_date || "",
+          monthly_trend: metrics.monthly_trend || [],
+          daily_trend: []
+        };
+      }
+      return {
+        total_js: metrics[`orders_last_${def.days}d`],
+        uw_qty: null,
+        ow_qty: null,
+        avg_service_tat: null,
+        avg_repair_tat: null,
+        shortage_rate: null,
+        po_target_rate: metrics.po_target_rate,
+        po_same_day_rate: null,
+        date_start: "",
+        date_end: metrics.last_order_date || "",
+        monthly_trend: fallbackMonthlyTrend(metrics, periodKey),
+        daily_trend: []
+      };
+    }
+
+    function activePeriodMetrics(shop, periodKey) {
+      const metrics = shop.metrics || {};
+      const period = metrics.period_metrics?.[periodKey];
+      return { ...(period || fallbackPeriodMetrics(metrics, periodKey)), _grain: periodDef(periodKey).grain };
+    }
+
+    function periodRangeText(period, metrics, periodKey) {
+      if (period.date_start && period.date_end) return `${period.date_start} 至 ${period.date_end}`;
+      if (periodKey === "all" && (metrics.first_order_date || metrics.last_order_date)) {
+        return `${metrics.first_order_date || "-"} 至 ${metrics.last_order_date || "-"}`;
+      }
+      const end = dataset?.summary?.raw_order_date_end || metrics.last_order_date || "-";
+      return `截至 ${end}`;
+    }
+
+    function periodControlsHtml(periodKey, period, metrics) {
+      const buttons = DETAIL_PERIODS.map((item) => `
+        <button class="period-btn ${item.key === periodKey ? "active" : ""}" data-detail-period="${esc(item.key)}" type="button">
+          ${esc(item.label)}
+        </button>
+      `).join("");
+      return `
+        <div class="detail-toolbar">
+          <div class="period-toggle" role="group" aria-label="详情统计周期">${buttons}</div>
+          <div class="period-note">
+            当前展示：${esc(periodDef(periodKey).label)} | ${esc(periodRangeText(period, metrics, periodKey))}
+          </div>
+        </div>
+      `;
+    }
+
+    function attachDetailPeriodEvents() {
+      document.querySelectorAll("[data-detail-period]").forEach((button) => {
+        button.addEventListener("click", () => {
+          const nextPeriod = button.dataset.detailPeriod || DEFAULT_DETAIL_PERIOD;
+          if (!detailState.shop || nextPeriod === detailState.periodKey) return;
+          detailState.periodKey = nextPeriod;
+          renderActiveShopDetail(detailState.shop, detailState.focusRec, detailState.periodKey);
+        });
+      });
+    }
+
+    function ascRiskDetailHtml(shop, focusRec = null) {
+      if (!isAscShop(shop)) return "";
+      const metrics = shop.asc_risk_metrics || {};
+      const risks = shop.asc_risks || [];
+      const focusCode = focusRec?.type === "asc_integrity_risk" ? focusRec.risk_code : "";
+      const owTrend = (metrics.monthly_ow_ratio_trend || [])
+        .map((row) => `${row.month}: ${pct(row.ow_ratio)}`)
+        .join(" / ") || "-";
+      const riskItems = risks.length
+        ? risks.map((risk) => `
+          <article class="item" style="${focusCode && focusCode === risk.risk_code ? "border-color:#111827;background:#f8fafc" : ""}">
+            <div class="item-title">
+              <span>${esc(risk.category)}：${esc(risk.title)}</span>
+              <span class="badge ${priorityClass(risk.priority)}">${esc(cnPriority(risk.priority))}</span>
+            </div>
+            <ul class="explain-list" style="margin-top:8px">
+              ${(risk.evidence || []).slice(0, 4).map((item) => `<li>${esc(item)}</li>`).join("")}
+              <li>${esc(risk.suggested_action || "需结合现场巡检复核。")}</li>
+            </ul>
+          </article>
+        `).join("")
+        : `<div class="empty">当前未触发 ASC 专属风控信号。</div>`;
+
+      return `
+        <div class="detail-card" style="grid-column:1 / -1">
+          <h3>ASC风控诊断</h3>
+          <div class="rec-focus" style="margin-bottom:12px">ASC 风控规则仍按生成数据时的固定口径判断，不随上方弹窗周期切换重算。</div>
+          <div class="detail-info" style="margin-bottom:12px">
+            <span class="k">近7/30/90/180天</span><span class="v">${num(metrics.orders_last_7d)} / ${num(metrics.orders_last_30d)} / ${num(metrics.orders_last_90d)} / ${num(metrics.orders_last_180d)}</span>
+            <span class="k">近3个月月均</span><span class="v">${num(metrics.recent_3m_avg_orders)}</span>
+            <span class="k">Peer 单量基线</span><span class="v">${esc(metrics.volume_peer_group || "-")} median ${num(metrics.volume_peer_median_90d)} / P10 ${num(metrics.volume_peer_p10_90d)}</span>
+            <span class="k">UW / OW</span><span class="v">${num(metrics.uw_qty)} / ${num(metrics.ow_qty)}，OW ${pct(metrics.ow_ratio)}</span>
+            <span class="k">Peer OW</span><span class="v">${esc(metrics.ow_peer_group || "-")} median ${pct(metrics.ow_peer_median)}</span>
+            <span class="k">近月OW趋势</span><span class="v">${esc(owTrend)}</span>
+            <span class="k">保外耗料</span><span class="v">${num(metrics.part_orders)} 单 / ${num(metrics.part_lines)} 行，低价值 ${pct(metrics.low_value_share)}，高价值 ${pct(metrics.high_value_share)}</span>
+            <span class="k">零/低收款</span><span class="v">${num(metrics.zero_payment_orders)} 单，占 ${pct(metrics.zero_payment_rate)}，含耗料 ${num(metrics.zero_payment_with_parts)} 单</span>
+          </div>
+          <div class="list">${riskItems}</div>
+        </div>
+      `;
+    }
+
+    function shopByCode(code) {
+      return dataset.active_shops.find((shop) => shop.shop_code === code)
+        || dataset.closed_shops.find((shop) => shop.shop_code === code);
+    }
+
+    function renderActiveShopDetail(shop, focusRec = null, periodKey = DEFAULT_DETAIL_PERIOD) {
+      disposeDetailCharts();
+      const body = document.getElementById("detailBody");
+      const metrics = shop.metrics || {};
+      const period = activePeriodMetrics(shop, periodKey);
+      const trendMode = period._grain === "day" ? "按日" : "按月";
+      const reasons = shop.risk_reasons || [];
+      const evidence = shop.risk_evidence || [];
+      const operationalView = buildOperationalRiskView(shop, { reason_codes: reasons, evidence });
+      const explanation = operationalExplanationHtml(operationalView);
+      const evidenceList = operationalEvidenceHtml(operationalView);
+      const actionList = operationalActionsHtml(operationalView);
+      const serviceTone = Number(period.avg_service_tat || 0) > 72 ? "var(--red)" : "";
+      const repairTone = Number(period.avg_repair_tat || 0) > 48 ? "var(--red)" : "";
+      const shortageTone = shortageAvailable() && Number(period.shortage_rate || 0) > Number(period.po_target_rate || 0) ? "var(--red)" : "";
+      const poTone = shortageAvailable() && period.po_same_day_rate !== null && period.po_same_day_rate !== undefined && Number(period.po_same_day_rate) < 90 ? "var(--orange)" : "";
+
+      body.innerHTML = `
+        ${periodControlsHtml(periodKey, period, metrics)}
+        ${shop.metrics_available === false ? `
+          <div class="rec-focus">
+            该店铺已纳入 active 主数据，但当前导入的 Service Report 尚未匹配到经营指标；下方工单和 TAT 指标按暂无数据处理。
+          </div>
+        ` : ""}
+        <div class="detail-kpis">
+          ${detailKpi(`${periodDef(periodKey).label}工单`, num(period.total_js))}
+          ${detailKpi("UW / OW", `${num(period.uw_qty)} / ${num(period.ow_qty)}`)}
+          ${detailKpi("Service TAT", hours(period.avg_service_tat), serviceTone)}
+          ${detailKpi("Repair TAT", hours(period.avg_repair_tat), repairTone)}
+          ${detailKpi("缺料率", shortageText(period.shortage_rate), shortageTone)}
+          ${detailKpi("PO当日率", poText(period.po_same_day_rate), poTone)}
+        </div>
+        <div class="detail-grid">
+          <div class="detail-card">
+            <h3>订单趋势（${trendMode}）</h3>
+            <div class="detail-chart" id="detailChartOrders"></div>
+          </div>
+          <div class="detail-card">
+            <h3>TAT 趋势（${trendMode}）</h3>
+            <div class="detail-chart" id="detailChartTat"></div>
+          </div>
+          <div class="detail-card">
+            <h3>备件与供应链指标（${trendMode}）</h3>
+            <div class="detail-chart" id="detailChartParts"></div>
+          </div>
+          <div class="detail-card">
+            <h3>运营信息</h3>
+            <div class="detail-info">
+              <span class="k">供应商</span><span class="v">${esc(shop.supplier_name || "-")}</span>
+              <span class="k">服务品牌</span><span class="v">${esc(shop.brand_served || "-")}</span>
+              <span class="k">服务项目</span><span class="v">${esc(shop.service_item || "-")}</span>
+              <span class="k">地址</span><span class="v">${esc(shop.address || "-")}</span>
+              <span class="k">最后订单</span><span class="v">${esc(metrics.last_order_date || "-")}</span>
+              <span class="k">展示周期</span><span class="v">${esc(periodRangeText(period, metrics, periodKey))}</span>
+            </div>
+          </div>
+          <div class="detail-card">
+            <h3>为什么系统关注它</h3>
+            <div class="risk-summary">${esc(operationalView.primaryTitle)}</div>
+            <ul class="explain-list">${explanation}</ul>
+          </div>
+          <div class="detail-card">
+            <h3>证据和建议动作</h3>
+            <ul class="explain-list">${evidenceList}</ul>
+            <div class="rec-focus" style="margin-top:10px">建议动作</div>
+            <ul class="action-list">${actionList}</ul>
+          </div>
+          ${ascRiskDetailHtml(shop, focusRec)}
+        </div>
+      `;
+
+      attachDetailPeriodEvents();
+      if (window.lucide) lucide.createIcons();
+      setTimeout(() => renderShopCharts(shop, period), 40);
+    }
+
+    function openShopDetail(shop, focusRec = null) {
+      disposeDetailCharts();
+      selectedRecommendation = focusRec;
+      highlightShopOnMap(shop);
+      const modal = document.getElementById("detailModal");
+      const title = document.getElementById("detailTitle");
+      const sub = document.getElementById("detailSub");
+      const body = document.getElementById("detailBody");
+      const isClosed = shop.status === "Closed" || !shop.metrics;
+      title.textContent = shop.shop_name || "网点详情";
+      sub.innerHTML = `
+        <span class="badge ${isClosed ? "closed" : priorityClass(shop.risk_level)}">${isClosed ? "已关闭/历史" : cnPriority(shop.risk_level)}</span>
+        <span class="badge" style="background:#f8fafc;border-color:#d8e0ea;color:#172033">${esc(shop.shop_type)}</span>
+        <span>${esc(shop.shop_code)}</span>
+        <span>${esc([shop.city, shop.state].filter(Boolean).join(", "))}</span>
+      `;
+
+      if (isClosed) {
+        body.innerHTML = `
+          <div class="rec-focus">
+            这个点不属于当前 active 地图口径。原因：${esc(shop.closure_reason || "历史/关闭点")}。
+            ${shop.last_order_date ? `最后订单日期：${esc(shop.last_order_date)}。` : ""}
+          </div>
+          <div class="detail-grid">
+            <div class="detail-card">
+              <h3>关闭点信息</h3>
+              <div class="detail-info">
+                <span class="k">网点编码</span><span class="v">${esc(shop.shop_code)}</span>
+                <span class="k">网点名称</span><span class="v">${esc(shop.shop_name)}</span>
+                <span class="k">城市/区域</span><span class="v">${esc([shop.city, shop.state].filter(Boolean).join(", ") || "-")}</span>
+                <span class="k">地址</span><span class="v">${esc(shop.address || "-")}</span>
+                <span class="k">历史订单</span><span class="v">${num(shop.historical_total_js)}</span>
+                <span class="k">最近90天</span><span class="v">${num(shop.orders_last_90d)}</span>
+              </div>
+            </div>
+          </div>
+        `;
+        modal.classList.add("open");
+        modal.setAttribute("aria-hidden", "false");
+        if (window.lucide) lucide.createIcons();
+        return;
+      }
+
+      detailState = { shop, focusRec, periodKey: DEFAULT_DETAIL_PERIOD };
+      renderActiveShopDetail(shop, focusRec, DEFAULT_DETAIL_PERIOD);
+      modal.classList.add("open");
+      modal.setAttribute("aria-hidden", "false");
+    }
+
+    function chartBase() {
+      return {
+        textStyle: { color: "#475569" },
+        tooltip: { trigger: "axis" },
+        grid: { top: 28, left: 42, right: 18, bottom: 38 },
+        xAxis: { type: "category", axisLabel: { color: "#64748b", fontSize: 10 } },
+        yAxis: { type: "value", axisLabel: { color: "#64748b" }, splitLine: { lineStyle: { color: "#e2e8f0" } } }
+      };
+    }
+
+    function renderShopCharts(shop, period = null) {
+      disposeDetailCharts();
+      const useDaily = period?._grain === "day";
+      const trendRows = useDaily ? (period?.daily_trend || []) : (period?.monthly_trend || shop.metrics.monthly_trend || []);
+      const axisKey = useDaily ? "Date" : "YearMonth";
+      const labels = trendRows.map((row) => row[axisKey]);
+      if (!labels.length) {
+        ["detailChartOrders", "detailChartTat", "detailChartParts"].forEach((id) => {
+          const el = document.getElementById(id);
+          if (el) el.innerHTML = `<div class="chart-empty">暂无可绘制的趋势数据</div>`;
+        });
+        return;
+      }
+      const orders = trendRows.map((row) => row.Total_JS || 0);
+      const uw = trendRows.map((row) => row.UW_Qty || 0);
+      const ow = trendRows.map((row) => row.OW_Qty || 0);
+      const serviceTat = trendRows.map((row) => row.Avg_Service_TAT ?? null);
+      const repairTat = trendRows.map((row) => row.Avg_Repair_TAT ?? null);
+      const shortage = trendRows.map((row) => row.Shortage_Rate ?? null);
+      const po = trendRows.map((row) => row.PO_Same_Day_Rate ?? null);
+      const sto = trendRows.map((row) => row.STO_Satisfy_Rate ?? null);
+
+      const ordersChart = echarts.init(document.getElementById("detailChartOrders"));
+      ordersChart.setOption({
+        ...chartBase(),
+        legend: { top: 0, textStyle: { color: "#475569" } },
+        xAxis: { ...chartBase().xAxis, data: labels },
+        series: [
+          { name: "UW", type: "bar", stack: "orders", data: uw, itemStyle: { color: "#60a5fa" } },
+          { name: "OW", type: "bar", stack: "orders", data: ow, itemStyle: { color: "#f59e0b" } },
+          { name: "Total", type: "line", data: orders, smooth: true, symbolSize: 5, lineStyle: { color: "#111827", width: 2 }, itemStyle: { color: "#111827" } }
+        ]
+      });
+
+      const tatChart = echarts.init(document.getElementById("detailChartTat"));
+      tatChart.setOption({
+        ...chartBase(),
+        legend: { top: 0, textStyle: { color: "#475569" } },
+        xAxis: { ...chartBase().xAxis, data: labels },
+        series: [
+          { name: "Service TAT", type: "line", data: serviceTat, smooth: true, lineStyle: { color: "#2563eb", width: 2 }, itemStyle: { color: "#2563eb" } },
+          { name: "Repair TAT", type: "line", data: repairTat, smooth: true, lineStyle: { color: "#7c3aed", width: 2 }, itemStyle: { color: "#7c3aed" } },
+          { name: "72H", type: "line", data: labels.map(() => 72), symbol: "none", lineStyle: { color: "#dc2626", type: "dashed" } }
+        ]
+      });
+
+      const partsEl = document.getElementById("detailChartParts");
+      if (shortageAvailable()) {
+        const partsChart = echarts.init(partsEl);
+        partsChart.setOption({
+          ...chartBase(),
+          legend: { top: 0, textStyle: { color: "#475569" } },
+          yAxis: { ...chartBase().yAxis, max: 120 },
+          xAxis: { ...chartBase().xAxis, data: labels },
+          series: [
+            { name: "Shortage", type: "line", data: shortage, smooth: true, lineStyle: { color: "#dc2626", width: 2 }, itemStyle: { color: "#dc2626" } },
+            { name: "PO Same Day", type: "line", data: po, smooth: true, lineStyle: { color: "#15803d", width: 2 }, itemStyle: { color: "#15803d" } },
+            { name: "STO", type: "line", data: sto, smooth: true, lineStyle: { color: "#0f9f8f", width: 2 }, itemStyle: { color: "#0f9f8f" } }
+          ]
+        });
+        detailCharts = [ordersChart, tatChart, partsChart];
+      } else {
+        if (partsEl) partsEl.innerHTML = `<div class="chart-empty">暂无 Shortage Report 数据</div>`;
+        detailCharts = [ordersChart, tatChart];
+      }
+      window.addEventListener("resize", () => detailCharts.forEach((chart) => chart.resize()), { once: true });
+    }
+
+    function closeDetail() {
+      document.getElementById("detailModal").classList.remove("open");
+      document.getElementById("detailModal").setAttribute("aria-hidden", "true");
+      disposeDetailCharts();
+    }
+
+    function renderMap() {
+      markerLayer.clearLayers();
+      const shops = visibleShops();
+      shops.forEach((shop) => {
+        if (hasCoord(shop)) {
+          markerLayer.addLayer(markerFor(shop));
+        }
+      });
+      if (highlightMode === "shop" && highlightedShopCode && !shops.some((shop) => shop.shop_code === highlightedShopCode)) {
+        clearShopHighlight();
+      }
+    }
+
+    function fitVisible() {
+      const layers = markerLayer.getLayers();
+      if (!layers.length) return;
+      const group = L.featureGroup(layers);
+      map.fitBounds(group.getBounds().pad(0.12));
+    }
+
+    function matchesCoverageArea(shop, rec) {
+      const city = rec.city || "";
+      const state = rec.state || "";
+      if (city) return shop.city === city;
+      if (state) return shop.state === state;
+      return false;
+    }
+
+    function coverageTargetShops(rec) {
+      const active = dataset.active_shops.filter((shop) => matchesCoverageArea(shop, rec));
+      const closed = dataset.closed_shops
+        .filter((shop) => matchesCoverageArea(shop, rec))
+        .map((shop) => ({ ...shop, status: "Closed", risk_level: "Closed" }));
+      return active.concat(closed).filter(hasCoord);
+    }
+
+    function prepareCoverageMapContext() {
+      document.getElementById("searchInput").value = "";
+      document.getElementById("stateSelect").value = "";
+      document.getElementById("citySelect").value = "";
+      document.getElementById("riskSelect").value = "";
+      document.getElementById("closedToggle").checked = true;
+    }
+
+    function panToCoverage(rec) {
+      const points = coverageTargetShops(rec);
+      const maxZoom = 7;
+      if (!points.length) {
+        const center = mapCenter();
+        map.setView([center.lat, center.lng], Math.max(center.zoom, maxZoom), { animate: true });
+        return;
+      }
+      if (points.length === 1) {
+        map.setView([Number(points[0].lat), Number(points[0].lng)], maxZoom, { animate: true });
+        return;
+      }
+      const bounds = L.latLngBounds(points.map((shop) => [Number(shop.lat), Number(shop.lng)]));
+      map.fitBounds(bounds.pad(0.9), { maxZoom, animate: true });
+    }
+
+    function renderSummary() {
+      const summary = dataset.summary;
+      document.getElementById("sourceLine").textContent =
+        `数据范围 ${summary.raw_order_date_start || "-"} 至 ${summary.raw_order_date_end || "-"} | 生成 ${dataset.generated_at}`;
+      document.getElementById("summaryGrid").innerHTML = [
+        ["Active shops", summary.active_shop_count],
+        ["Mapped markers", summary.mapped_shop_count ?? summary.active_shop_count],
+        ["Invalid coords", summary.invalid_coord_count || 0],
+        ["With metrics", summary.metrics_available_shop_count || 0],
+        ["Orders", summary.total_orders],
+        ["Shortage data", shortageAvailable() ? "Yes" : "No"]
+      ].map(([label, value]) => `
+        <div class="metric-card">
+          <div class="label">${esc(label)}</div>
+          <div class="value">${metricValue(value)}</div>
+        </div>
+      `).join("");
+
+      const max = Math.max(...Object.values(summary.type_counts));
+      document.getElementById("typeBars").innerHTML = Object.entries(summary.type_counts)
+        .map(([type, count]) => `
+          <div class="bar-row">
+            <strong>${esc(type)}</strong>
+            <div class="bar-track"><div class="bar-fill" style="width:${Math.max(6, count / max * 100)}%;background:${COLORS[type]}"></div></div>
+            <span>${count}</span>
+          </div>
+        `).join("");
+    }
+
+    function populateFilters() {
+      const states = Array.from(new Set(dataset.active_shops.concat(dataset.closed_shops).map((s) => s.state).filter(Boolean))).sort();
+      const cities = Array.from(new Set(dataset.active_shops.concat(dataset.closed_shops).map((s) => s.city).filter(Boolean))).sort();
+      document.getElementById("stateSelect").innerHTML = `<option value="">全部 State</option>` + states.map((s) => `<option>${esc(s)}</option>`).join("");
+      document.getElementById("citySelect").innerHTML = `<option value="">全部 City</option>` + cities.map((s) => `<option>${esc(s)}</option>`).join("");
+    }
+
+    function recRiskItems(rec, shop = null) {
+      if (rec.risk_items?.length) return normalizeRiskItems(rec.risk_items);
+      if (rec.type === "operational_anomaly") return buildOperationalRiskView(shop, rec).items;
+      if (rec.type === "asc_integrity_risk") {
+        return normalizeRiskItems([{
+          code: rec.risk_code,
+          category: rec.risk_category,
+          title: rec.risk_title || rec.risk_category || "ASC风控风险",
+          priority: rec.priority,
+          explanation: `${rec.risk_title || rec.risk_category || "ASC风控风险"}，需结合聚合证据和现场巡检复核。`,
+          evidence: rec.evidence || [],
+          owner_roles: rec.owner_roles || ["区域负责人"],
+          suggested_actions: rec.suggested_actions || [rec.suggested_action].filter(Boolean)
+        }]);
+      }
+      return normalizeRiskItems([{
+        code: rec.type,
+        category: "覆盖风险",
+        title: rec.primary_risk_title || recTitle(rec),
+        priority: rec.priority,
+        explanation: "",
+        evidence: rec.evidence || [],
+        owner_roles: rec.owner_roles || ["区域负责人"],
+        suggested_actions: rec.suggested_actions || [rec.suggested_action].filter(Boolean)
+      }]);
+    }
+
+    function recEvidence(rec, shop = null) {
+      return flattenRiskEvidence(recRiskItems(rec, shop)).length
+        ? flattenRiskEvidence(recRiskItems(rec, shop))
+        : (rec.evidence || []).map(cnEvidence);
+    }
+
+    function recActions(rec, shop = null) {
+      return rec.suggested_actions?.length
+        ? rec.suggested_actions
+        : flattenRiskActions(recRiskItems(rec, shop)).length
+          ? flattenRiskActions(recRiskItems(rec, shop))
+          : [cnAction(rec)].filter(Boolean);
+    }
+
+    function recOwnerRoles(rec, shop = null) {
+      return rec.owner_roles?.length
+        ? rec.owner_roles
+        : flattenRiskOwners(recRiskItems(rec, shop));
+    }
+
+    function recTitle(rec) {
+      if (rec.display_title) return rec.display_title;
+      if (rec.type === "coverage_gap") return `${rec.city || rec.state} 覆盖风险`;
+      if (rec.type === "expansion_watch") return `${rec.state || rec.city} 新增网点观察`;
+      if (rec.type === "asc_integrity_risk") return `${rec.shop_name} ${rec.risk_category || "ASC风控"}`;
+      return rec.shop_name || rec.city || rec.state || "运营建议";
+    }
+
+    function itemHtml(rec) {
+      const recIndex = dataset.recommendations.indexOf(rec);
+      const shop = rec.shop_code ? shopByCode(rec.shop_code) : null;
+      const operationalView = rec.type === "operational_anomaly"
+        ? buildOperationalRiskView(shop, rec)
+        : null;
+      const title = rec.display_title || (operationalView
+        ? `${rec.shop_name || ""} ${operationalView.primaryTitle}`.trim()
+        : recTitle(rec));
+      const meta = rec.type === "asc_integrity_risk"
+        ? [rec.risk_category, rec.shop_code, rec.shop_type, rec.city, rec.state].filter(Boolean)
+        : operationalView
+          ? [rec.shop_code, rec.shop_type, rec.city, rec.state, operationalView.shortAction].filter(Boolean)
+          : [rec.shop_code, rec.shop_type, rec.city, rec.state, cnAction(rec)].filter(Boolean);
+      const evidenceLimit = rec.type === "asc_integrity_risk" ? 3 : 2;
+      const evidence = recEvidence(rec, shop).slice(0, evidenceLimit).join(" | ");
+      return `
+        <article class="item actionable" data-rec-index="${recIndex}" title="点击查看原因和定位地图">
+          <div class="item-title">
+            <span>${esc(title)}</span>
+            <span class="badge ${priorityClass(rec.priority)}">${esc(cnPriority(rec.priority))}</span>
+          </div>
+          <div class="item-meta">
+            ${meta.map((m) => `<span>${esc(m)}</span>`).join("")}
+          </div>
+          ${evidence ? `<div class="item-meta" style="margin-top:6px">${esc(evidence)}</div>` : ""}
+        </article>
+      `;
+    }
+
+    function closedItemHtml(shop) {
+      return `
+        <article class="item">
+          <div class="item-title">
+            <span>${esc(shop.shop_name)}</span>
+            <span class="badge closed">${esc(shop.shop_type)}</span>
+          </div>
+          <div class="item-meta">
+            <span>${esc(shop.shop_code)}</span>
+            <span>${esc([shop.city, shop.state].filter(Boolean).join(", ") || "No geo master")}</span>
+            <span>${esc(shop.closure_reason)}</span>
+            <span>Last: ${esc(shop.last_order_date || "-")}</span>
+            <span>Historical JS: ${num(shop.historical_total_js)}</span>
+          </div>
+        </article>
+      `;
+    }
+
+    function coordinateIssueItemHtml(issue) {
+      return `
+        <article class="item">
+          <div class="item-title">
+            <span>${esc(issue.shop_name || "-")}</span>
+            <span class="badge high">待修坐标</span>
+          </div>
+          <div class="item-meta">
+            <span>${esc(issue.shop_code || "-")}</span>
+            <span>${esc(issue.shop_type || "-")}</span>
+            <span>${esc([issue.city, issue.state].filter(Boolean).join(", ") || "-")}</span>
+            <span>lat ${esc(issue.lat ?? "-")}</span>
+            <span>lng ${esc(issue.lng ?? "-")}</span>
+            <span>${esc(issue.issue || "invalid_coordinate")}</span>
+          </div>
+        </article>
+      `;
+    }
+
+    function focusShopCode(code, focusRec = null) {
+      const shop = shopByCode(code);
+      if (!shop) return;
+      const detailShop = shop.status
+        ? shop
+        : { ...shop, status: shop.metrics ? "Active" : "Closed", risk_level: shop.metrics ? shop.risk_level : "Closed" };
+      if (hasCoord(shop)) {
+        map.setView([Number(shop.lat), Number(shop.lng)], 11, { animate: true });
+      }
+      openShopDetail(detailShop, focusRec);
+    }
+
+    function openCoverageDetail(rec) {
+      disposeDetailCharts();
+      highlightCoverageOnMap(rec);
+      const modal = document.getElementById("detailModal");
+      const title = document.getElementById("detailTitle");
+      const sub = document.getElementById("detailSub");
+      const body = document.getElementById("detailBody");
+      const city = rec.city || "";
+      const state = rec.state || "";
+      const active = dataset.active_shops.filter((shop) => (city && shop.city === city) || (state && shop.state === state));
+      const closed = dataset.closed_shops.filter((shop) => (city && shop.city === city) || (state && shop.state === state));
+
+      title.textContent = recTitle(rec);
+      sub.innerHTML = `
+        <span class="badge ${priorityClass(rec.priority)}">${esc(cnPriority(rec.priority))}</span>
+        <span>${esc(city || state || "覆盖建议")}</span>
+      `;
+      body.innerHTML = `
+        <div class="rec-focus">
+          ${esc(cnAction(rec))}
+        </div>
+        <div class="detail-grid">
+          <div class="detail-card">
+            <h3>为什么提示</h3>
+            <ul class="explain-list">
+              ${(rec.evidence || []).map((item) => `<li>${esc(cnEvidence(item))}</li>`).join("") || "<li>该区域当前服务覆盖偏弱。</li>"}
+              <li>当前 active 网点数量：${num(rec.active_shop_count || active.length)}</li>
+              <li>关闭/历史网点数量：${num(rec.closed_shop_count || closed.length)}</li>
+            </ul>
+          </div>
+          <div class="detail-card">
+            <h3>管理动作</h3>
+            <ul class="explain-list">
+              <li>先确认关闭点是否已经完全停止接单和对客展示。</li>
+              <li>检查该城市客户是否被导流到邻近 OSC/ASC，距离是否可接受。</li>
+              <li>如果没有 active 点，优先评估新增 OSRP 或收发点；如果已有一个点，先观察剩余点负载。</li>
+            </ul>
+          </div>
+          <div class="detail-card">
+            <h3>当前 active 网点</h3>
+            <div class="list">
+              ${active.length ? active.map((shop) => `
+                <article class="item actionable" data-shop-code="${esc(shop.shop_code)}">
+                  <div class="item-title"><span>${esc(shop.shop_name)}</span><span class="badge ${priorityClass(shop.risk_level)}">${esc(shop.shop_type)}</span></div>
+                  <div class="item-meta"><span>${esc(shop.shop_code)}</span><span>${num(shop.metrics.total_js)} JS</span><span>${num(shop.metrics.orders_last_90d)} orders 90D</span></div>
+                </article>
+              `).join("") : `<div class="empty">该区域没有 current active 网点</div>`}
+            </div>
+          </div>
+          <div class="detail-card">
+            <h3>关闭/历史网点</h3>
+            <div class="list">
+              ${closed.length ? closed.map((shop) => `
+                <article class="item ${hasCoord(shop) ? "actionable" : ""}" data-shop-code="${esc(shop.shop_code)}">
+                  <div class="item-title"><span>${esc(shop.shop_name)}</span><span class="badge closed">${esc(shop.shop_type)}</span></div>
+                  <div class="item-meta"><span>${esc(shop.shop_code)}</span><span>Last ${esc(shop.last_order_date || "-")}</span><span>${esc(shop.closure_reason)}</span></div>
+                </article>
+              `).join("") : `<div class="empty">没有关闭/历史网点</div>`}
+            </div>
+          </div>
+        </div>
+      `;
+      modal.classList.add("open");
+      modal.setAttribute("aria-hidden", "false");
+      body.querySelectorAll("[data-shop-code]").forEach((el) => {
+        el.addEventListener("click", () => focusShopCode(el.dataset.shopCode));
+      });
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function loadInspectionState() {
+      try {
+        const value = localStorage.getItem(INSPECTION_STORAGE_KEY);
+        return value ? JSON.parse(value) || {} : {};
+      } catch (err) {
+        return {};
+      }
+    }
+
+    function saveInspectionState() {
+      try {
+        localStorage.setItem(INSPECTION_STORAGE_KEY, JSON.stringify(inspectionState));
+      } catch (err) {
+        console.warn("Cannot save inspection state", err);
+      }
+    }
+
+    function inspectionKey(rec) {
+      if (rec.inspection_key) return rec.inspection_key;
+      return [
+        rec.type,
+        rec.shop_code || rec.city || rec.state || "",
+        rec.risk_code || "",
+        (rec.reason_codes || []).join(",")
+      ].filter(Boolean).join("|");
+    }
+
+    function inspectionRecordState(key) {
+      return inspectionState[key] || { status: "未处理", remark: "", updated_at: "" };
+    }
+
+    function updateInspectionRecord(key, patch) {
+      const current = inspectionRecordState(key);
+      inspectionState[key] = {
+        ...current,
+        ...patch,
+        updated_at: new Date().toISOString()
+      };
+      saveInspectionState();
+    }
+
+    function persistVisibleInspectionControls() {
+      let changed = false;
+      document.querySelectorAll("[data-inspection-key]").forEach((el) => {
+        const key = el.dataset.inspectionKey;
+        if (!key) return;
+        const card = el.closest(".item");
+        if (!card) return;
+        const status = card.querySelector("[data-inspection-key].inspection-status")?.value || "未处理";
+        const remark = card.querySelector("[data-inspection-key].inspection-remark")?.value || "";
+        const existing = inspectionState[key];
+        if (status !== "未处理" || remark || existing) {
+          inspectionState[key] = {
+            ...(existing || { status: "未处理", remark: "", updated_at: "" }),
+            status,
+            remark,
+            updated_at: new Date().toISOString()
+          };
+          changed = true;
+        }
+      });
+      if (changed) saveInspectionState();
+    }
+
+    function inspectionRecords() {
+      return dataset.recommendations.filter((rec) =>
+        ["operational_anomaly", "asc_integrity_risk", "coverage_gap", "expansion_watch"].includes(rec.type)
+      );
+    }
+
+    function recTypeLabel(type) {
+      return {
+        operational_anomaly: "运营异常",
+        asc_integrity_risk: "ASC风控",
+        coverage_gap: "覆盖风险",
+        expansion_watch: "扩展观察"
+      }[type] || type || "-";
+    }
+
+    function inspectionItemHtml(rec) {
+      const recIndex = dataset.recommendations.indexOf(rec);
+      const shop = rec.shop_code ? shopByCode(rec.shop_code) : null;
+      const key = inspectionKey(rec);
+      const state = inspectionRecordState(key);
+      const evidence = recEvidence(rec, shop).slice(0, 3).join(" | ");
+      const actions = recActions(rec, shop).slice(0, 3).join("；");
+      const owners = recOwnerRoles(rec, shop).join(" / ") || "-";
+      const statusOptions = INSPECTION_STATUSES.map((status) =>
+        `<option value="${esc(status)}" ${state.status === status ? "selected" : ""}>${esc(status)}</option>`
+      ).join("");
+      return `
+        <article class="item">
+          <div class="item-title">
+            <span>${esc(recTitle(rec))}</span>
+            <span class="badge ${priorityClass(rec.priority)}">${esc(cnPriority(rec.priority))}</span>
+          </div>
+          <div class="item-meta">
+            ${[recTypeLabel(rec.type), rec.shop_code, rec.shop_type, rec.city, rec.state, `负责人：${owners}`].filter(Boolean).map((m) => `<span>${esc(m)}</span>`).join("")}
+          </div>
+          ${evidence ? `<div class="item-meta" style="margin-top:6px">${esc(evidence)}</div>` : ""}
+          ${actions ? `<div class="item-meta" style="margin-top:6px">${esc(actions)}</div>` : ""}
+          <div class="inspection-controls">
+            <select class="inspection-status" data-inspection-key="${esc(key)}">${statusOptions}</select>
+            <textarea class="inspection-remark" data-inspection-key="${esc(key)}" placeholder="备注">${esc(state.remark || "")}</textarea>
+          </div>
+          <button class="btn" data-inspection-open="${recIndex}" type="button" style="margin-top:8px">定位/详情</button>
+        </article>
+      `;
+    }
+
+    function attachInspectionEvents(panel) {
+      panel.querySelectorAll("[data-inspection-status]").forEach((el) => {
+        ["change", "input"].forEach((eventName) => {
+          el.addEventListener(eventName, () => updateInspectionRecord(el.dataset.inspectionKey, { status: el.value }));
+        });
+      });
+      panel.querySelectorAll("[data-inspection-remark]").forEach((el) => {
+        ["input", "change", "blur"].forEach((eventName) => {
+          el.addEventListener(eventName, () => updateInspectionRecord(el.dataset.inspectionKey, { remark: el.value }));
+        });
+      });
+      panel.querySelectorAll("[data-inspection-open]").forEach((el) => {
+        el.addEventListener("click", () => handleRecommendationClick(el.dataset.inspectionOpen));
+      });
+      const exportBtn = panel.querySelector("#inspectionExportBtn");
+      if (exportBtn) exportBtn.addEventListener("click", exportInspectionCsv);
+    }
+
+    function csvCell(value) {
+      const text = String(value ?? "");
+      return `"${text.replace(/"/g, '""')}"`;
+    }
+
+    function exportInspectionCsv() {
+      const headers = [
+        "Priority", "Type", "Shop Code", "Shop Name", "Shop Type", "State", "City",
+        "Risk Title", "Evidence", "Owner Roles", "Actions", "Status", "Remark", "Updated At"
+      ];
+      const rows = inspectionRecords().map((rec) => {
+        const shop = rec.shop_code ? shopByCode(rec.shop_code) : null;
+        const state = inspectionRecordState(inspectionKey(rec));
+        return [
+          rec.priority || "",
+          recTypeLabel(rec.type),
+          rec.shop_code || "",
+          rec.shop_name || "",
+          rec.shop_type || "",
+          rec.state || "",
+          rec.city || "",
+          rec.primary_risk_title || recTitle(rec),
+          recEvidence(rec, shop).join(" | "),
+          recOwnerRoles(rec, shop).join(" / "),
+          recActions(rec, shop).join("；"),
+          state.status || "未处理",
+          state.remark || "",
+          state.updated_at || ""
+        ];
+      });
+      const csv = [headers, ...rows].map((row) => row.map(csvCell).join(",")).join("\r\n");
+      const blob = new Blob(["\ufeff", csv], { type: "text/csv;charset=utf-8" });
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = `inspection_list_${dataset.summary?.raw_order_date_end || "latest"}.csv`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    }
+
+    function handleRecommendationClick(recIndex) {
+      const rec = dataset.recommendations[Number(recIndex)];
+      if (!rec) return;
+      selectedRecommendation = rec;
+      if (rec.shop_code) {
+        focusShopCode(rec.shop_code, rec);
+        return;
+      }
+      prepareCoverageMapContext();
+      renderMap();
+      panToCoverage(rec);
+      openCoverageDetail(rec);
+    }
+
+    function renderTab() {
+      document.querySelectorAll(".tab").forEach((tab) => tab.classList.toggle("active", tab.dataset.tab === currentTab));
+      const panel = document.getElementById("tabPanel");
+      if (currentTab === "risk") {
+        const records = dataset.recommendations.filter((r) => r.type === "operational_anomaly").slice(0, 18);
+        panel.innerHTML = `<h2 class="section-title"><i data-lucide="alert-triangle" size="16"></i>高风险运营异常</h2>`
+          + `<div class="list">${records.length ? records.map(itemHtml).join("") : `<div class="empty">暂无运营异常</div>`}</div>`;
+      } else if (currentTab === "asc-risk") {
+        const records = dataset.recommendations.filter((r) => r.type === "asc_integrity_risk").slice(0, 24);
+        panel.innerHTML = `<h2 class="section-title"><i data-lucide="shield-alert" size="16"></i>ASC风控线索</h2>`
+          + `<div class="list">${records.length ? records.map(itemHtml).join("") : `<div class="empty">暂无 ASC 风控线索</div>`}</div>`;
+      } else if (currentTab === "coverage") {
+        const records = dataset.recommendations.filter((r) => r.type === "coverage_gap" || r.type === "expansion_watch").slice(0, 18);
+        panel.innerHTML = `<h2 class="section-title"><i data-lucide="map-pin-plus" size="16"></i>关闭影响与新增建议</h2>`
+          + `<div class="list">${records.length ? records.map(itemHtml).join("") : `<div class="empty">暂无覆盖风险</div>`}</div>`;
+      } else if (currentTab === "inspection") {
+        const records = inspectionRecords();
+        panel.innerHTML = `
+          <div class="section-head">
+            <h2 class="section-title"><i data-lucide="clipboard-list" size="16"></i>巡检清单</h2>
+            <button class="btn" id="inspectionExportBtn" type="button"><i data-lucide="download" size="16"></i>导出CSV</button>
+          </div>
+          <div class="list">${records.length ? records.map(inspectionItemHtml).join("") : `<div class="empty">暂无巡检项</div>`}</div>
+        `;
+        attachInspectionEvents(panel);
+      } else if (currentTab === "coords") {
+        const records = dataset.coordinate_issues || [];
+        panel.innerHTML = `<h2 class="section-title"><i data-lucide="map-pin-off" size="16"></i>坐标待修清单</h2>`
+          + `<div class="rec-focus" style="margin-bottom:10px">这些 active 店铺保留在汇总中，但因坐标落在配置的国家粗边界之外，当前不渲染地图 marker。</div>`
+          + `<div class="list">${records.length ? records.map(coordinateIssueItemHtml).join("") : `<div class="empty">暂无异常坐标</div>`}</div>`;
+      } else {
+        panel.innerHTML = `<h2 class="section-title"><i data-lucide="archive" size="16"></i>关闭/历史网点复核清单</h2>`
+          + `<div class="list">${dataset.closed_shops.map(closedItemHtml).join("")}</div>`;
+      }
+      panel.querySelectorAll("[data-rec-index]").forEach((el) => {
+        el.addEventListener("click", () => handleRecommendationClick(el.dataset.recIndex));
+      });
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function renderAll() {
+      renderMap();
+      renderTab();
+    }
+
+    function resetFilters() {
+      clearShopHighlight();
+      document.getElementById("searchInput").value = "";
+      document.getElementById("stateSelect").value = "";
+      document.getElementById("citySelect").value = "";
+      document.getElementById("riskSelect").value = "";
+      document.querySelectorAll("[data-type]").forEach((input) => input.checked = true);
+      document.getElementById("closedToggle").checked = false;
+      renderAll();
+      fitVisible();
+    }
+
+    async function init() {
+      dataset = await fetch(DATA_URL).then((res) => {
+        if (!res.ok) throw new Error(`Cannot load ${DATA_URL}`);
+        return res.json();
+      });
+      inspectionState = loadInspectionState();
+
+      const center = mapCenter();
+      map = L.map("map", { zoomControl: true }).setView([center.lat, center.lng], center.zoom);
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        maxZoom: 19,
+        attribution: "&copy; OpenStreetMap contributors"
+      }).addTo(map);
+      markerLayer = L.layerGroup().addTo(map);
+      highlightLayer = L.layerGroup().addTo(map);
+
+      populateFilters();
+      renderSummary();
+      renderAll();
+      fitVisible();
+
+      ["searchInput", "stateSelect", "citySelect", "riskSelect", "closedToggle"].forEach((id) => {
+        document.getElementById(id).addEventListener("input", renderAll);
+        document.getElementById(id).addEventListener("change", renderAll);
+      });
+      document.querySelectorAll("[data-type]").forEach((input) => input.addEventListener("change", renderAll));
+      document.getElementById("fitBtn").addEventListener("click", fitVisible);
+      document.getElementById("resetBtn").addEventListener("click", resetFilters);
+      document.getElementById("detailClose").addEventListener("click", closeDetail);
+      document.getElementById("detailModal").addEventListener("click", (event) => {
+        if (event.target.id === "detailModal") closeDetail();
+      });
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape") closeDetail();
+      });
+      window.addEventListener("beforeunload", persistVisibleInspectionControls);
+      document.querySelectorAll(".tab").forEach((tab) => {
+        tab.addEventListener("click", () => {
+          if (currentTab === "inspection") persistVisibleInspectionControls();
+          currentTab = tab.dataset.tab;
+          renderTab();
+        });
+      });
+
+      if (window.lucide) lucide.createIcons();
+    }
+
+    init().catch((err) => {
+      document.body.innerHTML = `<div style="padding:24px;font-family:Segoe UI,system-ui;color:#991b1b">Network map failed to load: ${esc(err.message)}</div>`;
+    });
+  </script>
+</body>
+</html>

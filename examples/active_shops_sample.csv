@@ -1,0 +1,3 @@
+shop_code,shop_name,shop_type,state,city,address,lat,lng,active_status,open_date,service_level
+SHOP001,Sample ASC Downtown,ASC-E,Sample State,Sample City,123 Example Road,-1.2864,36.8172,Active,2025-01-01,L2
+SHOP002,Sample OSC Mall,OSC,Sample State,Sample City,456 Demo Avenue,-1.2921,36.8219,Active,2025-02-01,L1
